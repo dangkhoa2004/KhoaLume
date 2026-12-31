@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>LumeDrop</title>
+<style>
+:root{--bg:#17131a;--card:#241e28;--ink:#fff;--dim:#a79fae;--on:#d6336c;--ok:#35c26b;--bad:#ff7a70}
+@media (prefers-color-scheme:light){:root{--bg:#f6f3f7;--card:#fff;--ink:#1c171f;--dim:#6d6574;--on:#d6336c;--ok:#1c9b4e;--bad:#c93a30}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:max(28px,env(safe-area-inset-top)) 20px 40px;max-width:560px;margin:auto}
+h1{font-size:28px;letter-spacing:-.02em}
+p{color:var(--dim);margin-top:4px}
+label{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;margin:24px 0 20px;border-radius:28px;background:var(--on);color:#fff;font-size:20px;font-weight:650;text-align:center;padding:20px}
+label:active{opacity:.85}
+label:focus-within{outline:3px solid var(--ink);outline-offset:3px}
+label small{font-size:14px;font-weight:500;margin-top:4px}
+input{position:absolute;opacity:0;width:1px;height:1px}
+li{list-style:none;background:var(--card);border-radius:18px;padding:13px 16px;margin-bottom:8px}
+ul{padding:0}
+.t{display:flex;gap:12px}
+.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.s{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.b{height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 14%,transparent);margin-top:9px;overflow:hidden}
+.b i{display:block;height:100%;width:0;border-radius:3px;background:var(--on)}
+.ok .s{color:var(--ok)}.ok .b,.bad .b{display:none}.bad .s{color:var(--bad)}
+</style>
+</head>
+<body>
+<h1>LumeDrop</h1>
+<p>{to}</p>
+<label>{pick}<small>{hint}</small><input id="f" type="file" multiple></label>
+<ul id="l" aria-live="polite"></ul>
+<script>
+const at=location.pathname.replace(/\/$/,''),list=document.getElementById('l'),pick=document.getElementById('f');
+let queue=Promise.resolve();
+function send(file){
+  const li=document.createElement('li');
+  li.innerHTML='<div class="t"><span class="n"></span><span class="s"></span></div><div class="b"><i></i></div>';
+  const say=li.querySelector('.s'),bar=li.querySelector('i');
+  li.querySelector('.n').textContent=file.name;say.textContent='{wait}';list.prepend(li);
+  queue=queue.then(()=>new Promise(next=>{
+    const x=new XMLHttpRequest();
+    x.open('POST',at+'/send?name='+encodeURIComponent(file.name));
+    x.setRequestHeader('Content-Type','application/octet-stream');
+    x.upload.onprogress=e=>{if(e.total){const p=Math.floor(e.loaded/e.total*100);bar.style.width=p+'%';say.textContent=p+'%'}};
+    x.onloadend=()=>{const ok=x.status===200;li.className=ok?'ok':'bad';say.textContent=ok?'{done}':x.status===507?'{full}':'{fail}';next()};
+    x.send(file);
+  }));
+}
+pick.onchange=()=>{for(const f of pick.files)send(f);pick.value=''};
+addEventListener('beforeunload',e=>{if(list.querySelector('li:not([class])'))e.preventDefault()});
+</script>
+</body>
+</html>

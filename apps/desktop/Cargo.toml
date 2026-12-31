@@ -1,0 +1,26 @@
+[package]
+name = "khoalume"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+measure = ["khoalume-ui/measure"]
+
+[lints]
+workspace = true
+
+[dependencies]
+khoalume-core.workspace = true
+khoalume-platform.workspace = true
+khoalume-ui.workspace = true
+windows.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+khoalume-ui = { workspace = true, features = ["sample"] }

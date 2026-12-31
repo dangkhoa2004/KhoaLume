@@ -1,0 +1,1 @@
+{ "name": "khoalume", "author": "Cao Đăng Khoa", "private": true, "type": "module", "scripts": { "build": "node build.mjs" } }

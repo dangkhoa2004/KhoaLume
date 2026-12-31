@@ -1,0 +1,102 @@
+name: Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, refactor/khoalume]
+  pull_request:
+    branches: [main]
+
+# Đẩy liên tiếp thì chỉ giữ lượt mới nhất.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - run: cargo fmt --all -- --check
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.event_name == 'push' }}
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2
+        with:
+          tool: cargo-deny@0.22.3
+      - run: cargo deny --locked check licenses
+      - run: cargo check --locked --workspace --all-targets
+      - run: cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
+      - name: Test without an interactive desktop or physical devices
+        shell: pwsh
+        run: |
+          $skip = @(
+            # Desktop focus, hit testing, composition, capture and monitor layout
+            'non_activating_window_preserves_foreground'
+            'v37_focus_on_private_desktop'
+            'v38_start_focus_on_private_desktop'
+            'perf_minute'
+            'glass_blur_brush_builds_and_attaches_to_rounded_frame'
+            'set_glass_blur_updates_ui_and_clears_frame_cache'
+            'live_windows_filter_tool_owned_and_detect_fullscreen_and_flash'
+            'windows_go_into_the_grid_and_back'
+            'grid_only_remembers_filled_cells'
+            'a_burst_of_clicks_ends_where_the_user_wants_and_stays_maximized'
+            'a_known_window_lands_on_its_icon_and_others_keep_the_taskbars_answer'
+            'reads_a_square_around_a_point_and_its_middle'
+            'wgc_captures_test_owned_window_and_excludes_khoalume_windows'
+            'screens_returns_valid_displays'
+            'reads_every_screen_once'
+            'hidden_host_shares_window_coalesces_wallpaper_300ms_and_cleans_up'
+            # Windows 11 shell, Store apps, Explorer pins and indexed search
+            'list_has_settings_and_ids_match_open_windows'
+            'extracts_real_icons_for_windows_settings_and_tools'
+            'verb_resolves_location_for_win32_and_store_without_opening_windows'
+            'parts_of_windows_have_the_icon_windows_shows'
+            'taskbar_pins_reads_unique_nonempty_ids'
+            'start_pins_returns_only_known_unique_ids'
+            'icon_of_system_exe_and_aumid_returns_valid_pic'
+            'measures_windows_search_timing_without_printing_paths'
+            'system_index_accepts_escaped_query'
+            # Audio endpoints, wireless radios, USB, power and battery
+            'reads_sound_and_power_without_changes'
+            'windows_accepts_the_device_query'
+            'reads_radios_without_hanging'
+            'reads_the_connected_network'
+            'windows_lists_usb_nodes_and_their_names'
+            'real_receivers_are_listed_right_after_start'
+            'reads_real_windows_power_plans_read_only'
+            'reads_system_battery_state'
+          )
+          $filters = foreach ($test in $skip) { '--skip'; $test }
+          cargo test --locked --workspace -- @filters
+      - name: Build release binaries and embedded installer
+        shell: pwsh
+        run: |
+          ./tools/package.ps1 -Unsigned
+          node tools/check-package.mjs
+          if ($LASTEXITCODE) { throw 'Invalid installer' }
+          Copy-Item apps/desktop/licenses.txt -Destination dist
+          if ((Get-FileHash dist/KhoaLume-Setup.exe).Hash -ne (Get-Content dist/SHA256.txt)) { throw 'Invalid SHA-256' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KhoaLume-x64
+          path: dist/*
+          if-no-files-found: error
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: cargo test --locked -p khoalume-core

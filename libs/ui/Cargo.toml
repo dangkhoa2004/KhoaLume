@@ -1,0 +1,22 @@
+[package]
+name = "khoalume-ui"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+measure = []
+# Dữ liệu và icon mẫu để dựng ảnh so với mockup.
+sample = []
+
+[lints]
+workspace = true
+
+[dependencies]
+khoalume-core.workspace = true
+serde_json.workspace = true
+windows.workspace = true
+windows-core.workspace = true

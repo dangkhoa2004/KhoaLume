@@ -1,0 +1,15 @@
+[package]
+name = "khoalume-clean"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+windows.workspace = true
+khoalume-platform.workspace = true
